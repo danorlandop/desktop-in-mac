@@ -83,12 +83,12 @@ extension AXUIElement {
     func value<T>(_ name: String, _ type: AXValueType, _ initial: T) -> T? {
         guard let raw = attribute(name), CFGetTypeID(raw) == AXValueGetTypeID() else { return nil }
         var result = initial
-        return AXValueGetValue(raw as! AXValue, type, &result) ? result : nil
+        let copied = withUnsafeMutablePointer(to: &result) { AXValueGetValue(raw as! AXValue, type, $0) }
+        return copied ? result : nil
     }
 
     func set<T>(_ name: String, _ type: AXValueType, _ value: T) {
-        var value = value
-        guard let wrapped = AXValueCreate(type, &value) else { return }
+        guard let wrapped = withUnsafePointer(to: value, { AXValueCreate(type, $0) }) else { return }
         AXUIElementSetAttributeValue(self, name as CFString, wrapped)
     }
 }
