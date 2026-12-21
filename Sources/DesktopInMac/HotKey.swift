@@ -1,4 +1,5 @@
 import Carbon.HIToolbox
+import Foundation
 
 /// Control-Option-Command-R from any app. Needs no extra permission.
 @MainActor

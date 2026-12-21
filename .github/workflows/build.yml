@@ -3,7 +3,7 @@ on: push
 permissions:
   contents: read
 jobs:
-  mac:
+  test:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -12,6 +12,11 @@ jobs:
         run: swift test
         env:
           REAL_WINDOWS: "1"
+  app:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
       - name: Build the app
         run: ./scripts/build.sh
       - name: Check that the app starts and stays idle

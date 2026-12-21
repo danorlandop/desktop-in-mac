@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A connected display. Frames use global coordinates with a top-left origin.
