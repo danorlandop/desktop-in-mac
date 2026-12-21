@@ -1,0 +1,24 @@
+name: Build and test
+on: push
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test, including moving real windows
+        run: swift test
+        env:
+          REAL_WINDOWS: "1"
+      - name: Build the app
+        run: ./scripts/build.sh
+      - name: Check that the app starts and stays idle
+        run: |
+          codesign --verify --strict "build/Desktop in Mac.app"
+          du -sh "build/Desktop in Mac.app"
+          open "build/Desktop in Mac.app"
+          sleep 20
+          pid=$(pgrep -x DesktopInMac)
+          ps -o pid,%cpu,rss,time -p "$pid"
