@@ -19,6 +19,7 @@ enum Main {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let settleDelay: Duration = .seconds(2)
     private static let autoRestoreKey = "autoRestore"
+    private static let screenNamesKey = "screenNames"
 
     private let store = LayoutStore.standard
     private let worker = DispatchQueue(label: "DesktopInMac.windows", qos: .userInitiated)
@@ -33,6 +34,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var autoRestore: Bool {
         get { UserDefaults.standard.bool(forKey: Self.autoRestoreKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.autoRestoreKey) }
+    }
+
+    private var screenNames: ScreenNames {
+        get {
+            UserDefaults.standard.data(forKey: Self.screenNamesKey)
+                .flatMap { try? JSONDecoder().decode(ScreenNames.self, from: $0) } ?? ScreenNames()
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.screenNamesKey) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -156,6 +165,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func defaultName(for display: Display) -> String {
+        Displays.systemNames()[display.uuid] ?? (display.isBuiltin ? "Laptop screen" : "Monitor")
+    }
+
+    private func name(for display: Display) -> String {
+        screenNames.name(for: display, connected: Displays.current()) ?? defaultName(for: display)
+    }
+
+    @objc private func renameScreen(_ item: NSMenuItem) {
+        guard let display = item.representedObject as? Display else { return }
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        field.stringValue = name(for: display)
+        field.placeholderString = defaultName(for: display)
+
+        let alert = NSAlert()
+        alert.messageText = "Rename “\(name(for: display))”"
+        alert.informativeText = "Leave it empty to go back to the original name."
+        alert.addButton(withTitle: "Rename")
+        alert.addButton(withTitle: "Cancel")
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        screenNames.setName(field.stringValue, for: display, connected: Displays.current())
+    }
+
     @objc private func toggleAutoRestore() {
         autoRestore.toggle()
     }
@@ -209,6 +244,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let layout {
             let date = layout.savedAt.formatted(date: .abbreviated, time: .shortened)
             addLabel(to: menu, "Saved \(date) · \(layout.windows.count) windows")
+            for display in layout.displays {
+                let count = layout.windows.filter { $0.displayUUID == display.uuid }.count
+                addLabel(to: menu, "    \(name(for: display)): \(count)")
+            }
         } else {
             addLabel(to: menu, "No layout saved yet")
         }
@@ -222,6 +261,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restoreItem.isEnabled = layout != nil
         menu.addItem(.separator())
 
+        let renameItem = NSMenuItem(title: "Rename Screen", action: nil, keyEquivalent: "")
+        let screens = NSMenu()
+        for display in Displays.current() {
+            add(to: screens, "\(name(for: display))…", #selector(renameScreen)).representedObject = display
+        }
+        renameItem.submenu = screens
+        menu.addItem(renameItem)
         add(to: menu, "Restore Automatically", #selector(toggleAutoRestore)).state = autoRestore ? .on : .off
         add(to: menu, "Start at Login", #selector(toggleLogin)).state =
             SMAppService.mainApp.status == .enabled ? .on : .off

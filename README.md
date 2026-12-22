@@ -19,6 +19,14 @@ When macOS asks, turn on **Desktop in Mac** under System Settings → Privacy & 
 
 From then on, windows go back about 2 seconds after the monitor is reconnected, and after the Mac wakes with it connected. **Restore Now** (⌃⌥⌘R) does it on demand. The saved layout only changes when you save again.
 
+To name a connected screen, choose **Rename Screen** in the menu. The name stays with that screen when you unplug it.
+
+## Update
+
+```bash
+git pull && ./scripts/install.sh
+```
+
 ## Limits
 
 - Apps that aren't running are skipped, not reopened.

@@ -106,6 +106,28 @@ final class LayoutCoreTests: XCTestCase {
         XCTAssertTrue(tracker.settled(monitorsConnected: true))
     }
 
+    // MARK: Screen names
+
+    func testNamesStickToTheirScreen() throws {
+        var names = ScreenNames()
+        names.setName("  Studio ", for: monitor, connected: [laptop, monitor])
+        XCTAssertEqual(names.name(for: monitor, connected: [laptop]), "Studio", "kept while unplugged")
+        XCTAssertNil(names.name(for: laptop, connected: [laptop, monitor]))
+
+        var otherPort = monitor
+        otherPort.uuid = "M2"
+        XCTAssertEqual(names.name(for: otherPort, connected: [laptop, otherPort]), "Studio")
+        XCTAssertNil(names.name(for: otherPort, connected: [monitor, otherPort]), "an identical second monitor")
+
+        let reloaded = try JSONDecoder().decode(ScreenNames.self, from: JSONEncoder().encode(names))
+        XCTAssertEqual(reloaded, names)
+
+        names.setName("Desk", for: otherPort, connected: [laptop, otherPort])
+        XCTAssertEqual(names.name(for: monitor, connected: [monitor]), "Desk", "renamed, not duplicated")
+        names.setName(" ", for: monitor, connected: [monitor])
+        XCTAssertNil(names.name(for: monitor, connected: [monitor]))
+    }
+
     // MARK: Storage
 
     func testLayoutSurvivesSavingAndLoading() throws {
